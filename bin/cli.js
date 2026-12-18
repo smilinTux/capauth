@@ -1,18 +1,18 @@
 #!/usr/bin/env node
 /**
- * CLI bridge: forwards commands to the Python capauth CLI.
- * Usage: capauth-js init
+ * CLI bridge: forwards every argument, unchanged and without a shell, to the
+ * Python `capauth` CLI (pip install capauth).
+ * Usage: capauth-js --help
  */
 
-const { execSync } = require("child_process");
+const { spawnSync } = require("child_process");
 
-const args = process.argv.slice(2).join(" ");
-
-try {
-  const output = execSync(`capauth ${args}`, {
-    encoding: "utf-8",
-    stdio: "inherit",
-  });
-} catch (err) {
-  process.exit(err.status || 1);
+const r = spawnSync("capauth", process.argv.slice(2), { stdio: "inherit" });
+if (r.error) {
+  if (r.error.code === "ENOENT") {
+    console.error("capauth not found on PATH. Install the Python package: pip install capauth");
+    process.exit(127);
+  }
+  throw r.error;
 }
+process.exit(r.status === null ? 1 : r.status);

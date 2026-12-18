@@ -175,3 +175,50 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  publish-npm:
+    # The npm package is a thin JS bridge to the Python CLI (index.js,
+    # bin/cli.js), so it ships only after the Python release it points at is
+    # on PyPI. Same always() guard as pypi-publish: a skip of the `tag`
+    # ancestor would otherwise propagate here on the tag-push path. It also
+    # runs when the `tag` job cut the release on a main push: that tag is
+    # pushed with GITHUB_TOKEN and starts no run of its own (skmemory #193).
+    needs: [tag, pypi-publish]
+    if: >-
+      always() && !cancelled() && needs.pypi-publish.result == 'success' &&
+      (startsWith(github.ref, 'refs/tags/') || needs.tag.outputs.tagged == 'true')
+    runs-on: ubuntu-latest
+    # npm trusted publishing (OIDC): no stored token; provenance is signed.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.tag.outputs.tagged == 'true' && format('v{0}', needs.tag.outputs.version) || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: npm 11.5.1 or newer (trusted publishing)
+        run: npm install -g npm@^11.5.1
+      - name: Sync package.json version from the release tag
+        env:
+          CUT_VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          v="${CUT_VERSION:-${GITHUB_REF#refs/tags/v}}"
+          case "$v" in
+            [0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::not a release version: $v"; exit 1 ;;
+          esac
+          npm version "$v" --no-git-tag-version --allow-same-version
+      - name: Publish to npm
+        run: |
+          OUTPUT=$(npm publish --provenance --access public 2>&1) && { echo "$OUTPUT" | tail -3; exit 0; }
+          if echo "$OUTPUT" | grep -q "cannot publish over the previously published"; then
+            echo "::warning::Version already exists on npm, skipping"
+          else
+            echo "$OUTPUT"
+            exit 1
+          fi

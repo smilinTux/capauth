@@ -6,4 +6,5 @@ export declare const VERSION: string;
 export declare const PYTHON_PACKAGE: string;
 
 export declare function checkInstalled(): boolean;
-export declare function run(args: string): string;
+/** Run the Python CLI; `args` as an array (preferred) or a whitespace-separated string. */
+export declare function run(args?: string[] | string): string;

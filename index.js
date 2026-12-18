@@ -1,28 +1,42 @@
 /**
  * @smilintux/capauth
  *
- * CapAuth - Sovereign capability-based authentication protocol.
- * This is a JS/TS bridge to the Python capauth package.
- * Install the Python package for full functionality: pip install capauth
+ * CapAuth - sovereign capability-based authentication protocol for AI agents and humans.
+ * This is a thin JS bridge to the Python `capauth` package, which does the
+ * real work. Install it first: pip install capauth
  */
 
-const { execSync } = require("child_process");
+const { spawnSync } = require("child_process");
 
-const VERSION = "0.1.0";
+const VERSION = require("./package.json").version;
 const PYTHON_PACKAGE = "capauth";
+const CLI = "capauth";
 
 function checkInstalled() {
   for (const py of ["python3", "python"]) {
-    try {
-      execSync(`${py} -c "import capauth"`, { stdio: "pipe" });
-      return true;
-    } catch {}
+    const r = spawnSync(py, ["-c", "import capauth"], { stdio: "ignore" });
+    if (r.status === 0) return true;
   }
   return false;
 }
 
-function run(args) {
-  return execSync(`capauth ${args}`, { encoding: "utf-8" });
+/**
+ * Run the Python CLI and return its stdout. `args` is an array of arguments
+ * (preferred) or a whitespace-separated string. No shell is involved, so
+ * arguments are never interpreted as shell syntax.
+ */
+function run(args = []) {
+  const argv = Array.isArray(args) ? args : String(args).split(/\s+/).filter(Boolean);
+  const r = spawnSync(CLI, argv, { encoding: "utf-8" });
+  if (r.error) throw r.error;
+  if (r.status !== 0) {
+    const err = new Error(`${CLI} exited with ${r.status}: ${(r.stderr || "").trim()}`);
+    err.status = r.status;
+    err.stdout = r.stdout;
+    err.stderr = r.stderr;
+    throw err;
+  }
+  return r.stdout;
 }
 
 module.exports = {

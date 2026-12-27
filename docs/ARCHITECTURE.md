@@ -30,7 +30,7 @@ sequenceDiagram
 ```
 
 Everything else — DID documents, the login flow, the verification service, the
-peer mesh, PMA membership — is built on top of this single proof.
+peer mesh, membership — is built on top of this single proof.
 
 ---
 
@@ -224,7 +224,7 @@ checks lock this invariant in.
 
 ---
 
-## Peer mesh & PMA membership
+## Peer mesh & membership
 
 ```mermaid
 flowchart LR
@@ -234,7 +234,7 @@ flowchart LR
       PM --> ST["Syncthing discovery"]
       PM --> REG["peer registry<br/>(known / verified peers)"]
     end
-    subgraph PMA["PMA — Fiducia Communitatis (pma.py)"]
+    subgraph MEMBERSHIP["Membership (membership.py)"]
       REQ["request<br/>(PGP-signed)"] --> APP["approve<br/>(steward countersigns)"]
       APP --> CLAIM["MembershipClaim<br/>(capabilities)"]
       CLAIM --> VFY["verify"]
@@ -244,10 +244,10 @@ flowchart LR
 
 - **Mesh** discovers peers over shared filesystem, mDNS, and Syncthing — no
   central server. Peers can be verified via the same challenge-response proof.
-- **PMA** is the membership layer: a member submits a PGP-signed `request`, a
+- **Membership** is optional: a member submits a PGP-signed `request`, a
   steward `approve`s it (countersigning) to mint a `MembershipClaim` carrying
   capabilities; claims can be `verify`-ed and `revoke`-d. `capauth register`
-  bundles profile + signed registry entry + PMA request in one step.
+  bundles profile + signed registry entry + membership request in one step.
 
 ---
 
@@ -255,7 +255,7 @@ flowchart LR
 
 | Module | Role |
 |--------|------|
-| `cli.py` | Click CLI entrypoint — `init`, `sync`, `profile show/verify`, `export-pubkey`, `verify`, `did`, `login`, `mesh`, `pma`, `register`, `setup`, `discover`, `peers` |
+| `cli.py` | Click CLI entrypoint — `init`, `sync`, `profile show/verify`, `export-pubkey`, `verify`, `did`, `login`, `mesh`, `membership`, `register`, `setup`, `discover`, `peers` |
 | `profile.py` | Sovereign profile init / load / export / sign-verify; `DEFAULT_CAPAUTH_DIR` |
 | `identity.py` | PGP challenge-response: `create_challenge`, `respond_to_challenge`, `verify_challenge` |
 | `models.py` | Pydantic models: `SovereignProfile`, `ChallengeRequest`, `ChallengeResponse`, `Algorithm`, `CryptoBackendType`, `EntityType` |
@@ -271,7 +271,7 @@ flowchart LR
 | `authentik/` | Authentik custom stage — `stage.py`, `claims_mapper.py`, `nonce_store.py`, `verifier.py`, `api.py` |
 | `mesh.py` | `PeerMesh` — peer discovery aggregation + registry |
 | `discovery/` | Discovery backends — `file_discovery.py`, `mdns.py`, `syncthing.py` |
-| `pma.py` | PMA membership — request / approve / verify / revoke, `MembershipClaim` |
+| `membership.py` | Signed membership claims: request / approve / verify / revoke, `MembershipClaim` |
 | `registry.py` | `RegistryEntry`, sovereign org registry, `build_capauth_uri` |
 | `sync.py` | Syncthing public-identity distribution with secret exclusions |
 | `estate.py` | Estate manifest, alternate-home/keyring discovery, retirement gate, evidence |

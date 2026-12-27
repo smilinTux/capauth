@@ -233,7 +233,7 @@ hints, or a scheduled-job command STRING that is asserted but not executed.
 - No systemd unit and no yaml runtime path invokes `capauth`.
 
 **Implication:** the CLI surface (`capauth init|profile|verify|export-pubkey|
-register|login|mesh|pma|sign|sync`, `cli.py:51-1387`) has no programmatic callers
+register|login|mesh|membership|sign|sync`, `cli.py:51-1387`) has no programmatic callers
 to shim; it is a human/ceremony surface.
 
 ---

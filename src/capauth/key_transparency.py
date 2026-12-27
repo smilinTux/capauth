@@ -337,7 +337,7 @@ class KeyTransparencyLog:
     ) -> LogEntry:
         """Record a key lifecycle event (convenience alias for :meth:`append`).
 
-        This is the seam callers (DID publish, key rotate, PMA revoke, subkey
+        This is the seam callers (DID publish, key rotate, membership revoke, subkey
         add) should hook into. See module docs and ``docs`` for wiring points.
 
         Args:

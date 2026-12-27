@@ -268,8 +268,6 @@ Layer 3: Filesystem permissions
   ├─ ~/.skcapstone/identity/ mode 0700
   └─ Private keys mode 0600
 
-Layer 4: Legal (PMA)
-  └─ Fiducia Communitatis private jurisdiction
 ```
 
 ---

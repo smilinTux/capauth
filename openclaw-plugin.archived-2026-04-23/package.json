@@ -1,7 +1,7 @@
 {
   "name": "capauth-openclaw-plugin",
   "version": "0.1.0",
-  "description": "OpenClaw plugin for CapAuth — Sovereign Identity & PMA Authentication",
+  "description": "OpenClaw plugin for CapAuth — Sovereign Identity & Membership Authentication",
   "main": "src/index.ts",
   "type": "module",
   "openclaw": {
@@ -9,7 +9,7 @@
       "name": "capauth",
       "version": "0.1.0",
       "displayName": "CapAuth",
-      "description": "Sovereign identity, PMA membership, and mesh peer authentication",
+      "description": "Sovereign identity, membership, and mesh peer authentication",
       "author": "smilinTux Team",
       "license": "AGPL-3.0",
       "category": "identity",
@@ -17,7 +17,7 @@
       "commands": [
         "capauth:profile",
         "capauth:verify",
-        "capauth:pma-status",
+        "capauth:membership-status",
         "capauth:mesh-peers",
         "capauth:mesh-status",
         "capauth:mesh-discover"
@@ -27,7 +27,7 @@
   "peerDependencies": {
     "openclaw": ">=1.0.0"
   },
-  "keywords": ["openclaw", "openclaw-plugin", "capauth", "identity", "pma", "sovereign"],
+  "keywords": ["openclaw", "openclaw-plugin", "capauth", "identity", "membership", "sovereign"],
   "author": "smilinTux Team",
   "license": "AGPL-3.0"
 }

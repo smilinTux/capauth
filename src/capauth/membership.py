@@ -1,13 +1,13 @@
 """
-PMA (Private Membership Association) membership management.
+Signed membership claims.
 
-Implements the Fiducia Communitatis membership flow:
+Implements the membership flow:
   1. Requestor creates and signs a membership request
   2. Steward reviews, countersigns, and issues a membership claim
   3. Anyone can verify a claim offline using the steward's public key
 
 Membership claims are PGP-signed JSON documents stored in
-~/.capauth/pma/. No central server, no API -- just cryptography
+~/.capauth/membership/. No central server, no API -- just cryptography
 and files that sync via Syncthing or any transport.
 """
 
@@ -24,18 +24,19 @@ from pydantic import BaseModel, Field
 
 from .profile import DEFAULT_CAPAUTH_DIR
 
-logger = logging.getLogger("capauth.pma")
+logger = logging.getLogger("capauth.membership")
 
-PMA_DIR = "pma"
+MEMBERSHIP_DIR = "membership"
+LEGACY_DIR = "pma"
 REQUESTS_DIR = "requests"
 CLAIMS_DIR = "claims"
 
 
-class PMACapability(BaseModel):
-    """A capability granted by PMA membership.
+class MembershipCapability(BaseModel):
+    """A capability granted by membership.
 
     Attributes:
-        name: Capability identifier (e.g. pma:member, pma:steward).
+        name: Capability identifier (e.g. membership:member, membership:steward).
         granted_at: When the capability was granted.
         expires_at: Optional expiration time.
     """
@@ -53,7 +54,7 @@ class PMACapability(BaseModel):
 
 
 class MembershipRequest(BaseModel):
-    """A signed request to join the PMA.
+    """A signed membership request.
 
     Created by the requestor and sent to a steward for review.
 
@@ -78,7 +79,7 @@ class MembershipRequest(BaseModel):
 class MembershipClaim(BaseModel):
     """A steward-signed membership claim.
 
-    This is the proof of PMA membership. Created when a steward
+    This is the proof of membership. Created when a steward
     approves a request. Contains the requestor's identity, granted
     capabilities, and the steward's countersignature.
 
@@ -89,7 +90,7 @@ class MembershipClaim(BaseModel):
         member_type: human or ai.
         steward_name: Name of the approving steward.
         steward_fingerprint: PGP fingerprint of the steward.
-        capabilities: List of granted PMA capabilities.
+        capabilities: List of granted capabilities.
         request_id: Link to the original request.
         steward_signature: PGP signature by the steward.
     """
@@ -100,7 +101,7 @@ class MembershipClaim(BaseModel):
     member_type: str = "human"
     steward_name: str
     steward_fingerprint: str
-    capabilities: list[PMACapability] = Field(default_factory=list)
+    capabilities: list[MembershipCapability] = Field(default_factory=list)
     request_id: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     revoked: bool = False
@@ -108,17 +109,20 @@ class MembershipClaim(BaseModel):
     steward_signature: Optional[str] = None
 
 
-def _pma_dir(base: Optional[Path] = None) -> Path:
-    """Get or create the PMA directory.
+def _membership_dir(base: Optional[Path] = None) -> Path:
+    """Get or create the membership directory.
 
     Args:
         base: Override capauth home.
 
     Returns:
-        Path to the PMA directory.
+        Path to the membership directory.
     """
     base = base or DEFAULT_CAPAUTH_DIR
-    d = base / PMA_DIR
+    d = base / MEMBERSHIP_DIR
+    legacy = base / LEGACY_DIR
+    if legacy.is_dir() and not d.exists():
+        legacy.rename(d)  # requests and claims written before 0.3.16
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -131,7 +135,7 @@ def create_request(
     base_dir: Optional[Path] = None,
     passphrase: Optional[str] = None,
 ) -> MembershipRequest:
-    """Create a signed PMA membership request.
+    """Create a signed membership request.
 
     Args:
         name: Requestor's display name.
@@ -155,7 +159,7 @@ def create_request(
     if passphrase:
         request = _sign_request(request, base, passphrase)
 
-    requests_dir = _pma_dir(base) / REQUESTS_DIR
+    requests_dir = _membership_dir(base) / REQUESTS_DIR
     requests_dir.mkdir(parents=True, exist_ok=True)
     path = requests_dir / f"{request.request_id}.json"
     path.write_text(request.model_dump_json(indent=2), encoding="utf-8")
@@ -179,7 +183,7 @@ def approve_request(
         steward_name: Name of the approving steward.
         steward_fingerprint: PGP fingerprint of the steward.
         capabilities: List of capability names to grant.
-            Defaults to ["pma:member"].
+            Defaults to ["membership:member"].
         base_dir: CapAuth home directory.
         passphrase: Steward's passphrase for signing.
 
@@ -187,8 +191,8 @@ def approve_request(
         The issued MembershipClaim.
     """
     base = base_dir or DEFAULT_CAPAUTH_DIR
-    cap_names = capabilities or ["pma:member"]
-    caps = [PMACapability(name=c) for c in cap_names]
+    cap_names = capabilities or ["membership:member"]
+    caps = [MembershipCapability(name=c) for c in cap_names]
 
     claim = MembershipClaim(
         member_name=request.requestor_name,
@@ -203,7 +207,7 @@ def approve_request(
     if passphrase:
         claim = _sign_claim(claim, base, passphrase)
 
-    claims_dir = _pma_dir(base) / CLAIMS_DIR
+    claims_dir = _membership_dir(base) / CLAIMS_DIR
     claims_dir.mkdir(parents=True, exist_ok=True)
     path = claims_dir / f"{claim.claim_id}.json"
     path.write_text(claim.model_dump_json(indent=2), encoding="utf-8")
@@ -279,7 +283,7 @@ def revoke_claim(
         True if the claim was found and revoked.
     """
     base = base_dir or DEFAULT_CAPAUTH_DIR
-    claims_dir = _pma_dir(base) / CLAIMS_DIR
+    claims_dir = _membership_dir(base) / CLAIMS_DIR
 
     for f in claims_dir.glob("*.json"):
         try:
@@ -300,7 +304,7 @@ def revoke_claim(
 def get_membership_status(
     base_dir: Optional[Path] = None,
 ) -> dict:
-    """Get the current PMA membership status.
+    """Get the current membership status.
 
     Args:
         base_dir: CapAuth home directory.
@@ -309,8 +313,8 @@ def get_membership_status(
         Dict with membership info: is_member, claims, capabilities.
     """
     base = base_dir or DEFAULT_CAPAUTH_DIR
-    claims_dir = _pma_dir(base) / CLAIMS_DIR
-    requests_dir = _pma_dir(base) / REQUESTS_DIR
+    claims_dir = _membership_dir(base) / CLAIMS_DIR
+    requests_dir = _membership_dir(base) / REQUESTS_DIR
 
     claims: list[MembershipClaim] = []
     if claims_dir.exists():
@@ -353,7 +357,7 @@ def load_claims(base_dir: Optional[Path] = None) -> list[MembershipClaim]:
         List of MembershipClaim objects.
     """
     base = base_dir or DEFAULT_CAPAUTH_DIR
-    claims_dir = _pma_dir(base) / CLAIMS_DIR
+    claims_dir = _membership_dir(base) / CLAIMS_DIR
     claims: list[MembershipClaim] = []
 
     if not claims_dir.exists():
@@ -379,7 +383,7 @@ def load_requests(base_dir: Optional[Path] = None) -> list[MembershipRequest]:
         List of MembershipRequest objects.
     """
     base = base_dir or DEFAULT_CAPAUTH_DIR
-    requests_dir = _pma_dir(base) / REQUESTS_DIR
+    requests_dir = _membership_dir(base) / REQUESTS_DIR
     requests: list[MembershipRequest] = []
 
     if not requests_dir.exists():

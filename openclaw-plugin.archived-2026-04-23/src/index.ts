@@ -2,7 +2,7 @@
  * CapAuth — OpenClaw Plugin
  *
  * Registers agent tools that wrap the capauth CLI so Lumina and other
- * OpenClaw agents can use sovereign identity and PMA authentication
+ * OpenClaw agents can use sovereign identity and membership authentication
  * as first-class tools.
  *
  * Requires: capauth CLI on PATH (typically via ~/.skenv/bin/capauth)
@@ -57,7 +57,7 @@ function createCapauthProfileTool() {
     name: "capauth_profile",
     label: "CapAuth Profile",
     description:
-      "Show the sovereign identity profile — DID, display name, PMA membership, and capabilities.",
+      "Show the sovereign identity profile — DID, display name, membership, and capabilities.",
     parameters: { type: "object", properties: {} },
     async execute() {
       const result = runCli("profile show");
@@ -89,13 +89,13 @@ function createCapauthVerifyTool() {
 
 function createCapauthPmaStatusTool() {
   return {
-    name: "capauth_pma_status",
-    label: "CapAuth PMA Status",
+    name: "capauth_membership_status",
+    label: "CapAuth Membership Status",
     description:
-      "Check PMA (Private Membership Association) membership status.",
+      "Check membership status.",
     parameters: { type: "object", properties: {} },
     async execute() {
-      const result = runCli("pma status");
+      const result = runCli("membership status");
       return textResult(result.output);
     },
   };
@@ -149,7 +149,7 @@ const capauthPlugin = {
   id: "capauth",
   name: "CapAuth",
   description:
-    "Sovereign identity and PMA authentication — profiles, verification, mesh networking, and peer discovery.",
+    "Sovereign identity and membership authentication — profiles, verification, mesh networking, and peer discovery.",
   configSchema: emptyPluginConfigSchema(),
 
   register(api: OpenClawPluginApi) {

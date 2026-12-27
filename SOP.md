@@ -53,7 +53,7 @@ recorded, not relicensed). **Python:** ≥ 3.11.
   claims (passwordless PGP login for any OIDC app: Forgejo, Nextcloud, Immich), plus
   the **Authentik custom stage** and the **bunker remote-signer** (phone holds the
   key and signs logins).
-- **Peer mesh, PMA membership, org registry.**
+- **Peer mesh, membership, org registry.**
 
 **What capauth explicitly does NOT do:**
 
@@ -331,7 +331,7 @@ never embedded in a DID document.
 
 ```
 discover  doctor  export-pubkey  init  login  manifest  mesh  peers
-pma  pqc-report  profile  register  setup  sync  token  verify
+membership  pqc-report  profile  register  setup  sync  token  verify
 ```
 
 ```bash
@@ -342,7 +342,7 @@ capauth verify --pubkey peer.pub.asc         # challenge-response round-trip
 capauth login <service_url>                  # passwordless PGP login (caches OIDC token)
 capauth setup forgejo --capauth-url <url>    # generate Forgejo OIDC app.ini block
 capauth mesh discover | peers | announce     # P2P peer mesh
-capauth pma request | approve | verify       # PMA membership (Fiducia Communitatis)
+capauth membership request | approve | verify       # signed membership claims
 capauth register --org smilintux --name ...  # register with a sovereign org
 capauth doctor                               # self-report
 capauth doctor custody [--json-out]          # key-custody / backup-age self-report

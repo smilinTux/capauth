@@ -137,10 +137,10 @@ service/node signers separately; do not use public sync as private-key recovery.
 | **Agent-identity resolver** | The single canonical `resolve_agent_identity()` — dual URI (`capauth:<a>@skworld.io` + FQID `<a>@<op>.<realm>`) that every SK package delegates to |
 | **Verification service** | A FastAPI service that turns a signed challenge into OIDC claims — passwordless PGP login for any OIDC app (`capauth-service`) |
 | **Peer mesh** | Discover and verify sovereign peers over mDNS, shared filesystem, and Syncthing — no servers (`capauth mesh`, `discover`, `peers`) |
-| **PMA membership** | Fiducia Communitatis — PGP-signed, steward-countersigned membership claims (`capauth pma request/approve/verify/revoke`) |
+| **Membership** | PGP-signed, steward-countersigned membership claims (`capauth membership request/approve/verify/revoke`) |
 | **Delegated capabilities** | Strict complete-chain validation with current issuer, principal, revocation, replay, attenuation, exact-scope, and sanitized-decision interfaces (`capauth.delegated`) |
 | **Control-plane decisions** | Stateless canonical-bearer composition that joins delegated CapAuth and owner policy into a sanitized attributable result (`capauth.control_plane_authorizer`) |
-| **Org registry** | Register with a sovereign org; emits a signed registry entry + PMA request (`capauth register`) |
+| **Org registry** | Register with a sovereign org; emits a signed registry entry + membership request (`capauth register`) |
 | **Integration generators** | One-shot config for third-party login, e.g. Forgejo OAuth2/OIDC (`capauth setup forgejo`) |
 | **skcapstone adapter** | Default-on-by-presence: routes auth events to `sk-alert`, registers a key-rotation check with `skscheduler` |
 
@@ -196,7 +196,7 @@ capauth setup forgejo --capauth-url <url>    # generate Forgejo OIDC app.ini blo
 
 # Mesh & membership
 capauth mesh discover | peers | announce     # P2P peer mesh
-capauth pma request | approve | verify        # PMA membership (Fiducia Communitatis)
+capauth membership request | approve | verify        # signed membership claims
 capauth register --org smilintux --name ...  # register with a sovereign org
 ```
 

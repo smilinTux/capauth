@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 from types import ModuleType
 from unittest.mock import MagicMock, patch
 
@@ -34,12 +33,12 @@ def _mock_profile(name="Chef", email="chef@smilintux.org", fingerprint="ABCD1234
     return profile
 
 
-def _patch_profile_and_pma(mock_profile, mock_request=None, pma_side_effect=None):
+def _patch_profile_and_membership(mock_profile, mock_request=None, membership_side_effect=None):
     """Return context managers that mock load_profile and create_request.
 
     The register command does lazy imports:
         from .profile import load_profile
-        from .pma import create_request
+        from .membership import create_request
 
     Because capauth.profile can't be imported on Python 3.14 (PGPy
     depends on removed imghdr), we inject mock modules into sys.modules.
@@ -54,15 +53,15 @@ def _patch_profile_and_pma(mock_profile, mock_request=None, pma_side_effect=None
     else:
         profile_mod.load_profile = MagicMock(return_value=mock_profile)
 
-    pma_mod = ModuleType("capauth.pma")
-    if pma_side_effect:
-        pma_mod.create_request = MagicMock(side_effect=pma_side_effect)
+    membership_mod = ModuleType("capauth.membership")
+    if membership_side_effect:
+        membership_mod.create_request = MagicMock(side_effect=membership_side_effect)
     else:
-        pma_mod.create_request = MagicMock(return_value=mock_request)
+        membership_mod.create_request = MagicMock(return_value=mock_request)
 
     return patch.dict(
         sys.modules,
-        {"capauth.profile": profile_mod, "capauth.pma": pma_mod},
+        {"capauth.profile": profile_mod, "capauth.membership": membership_mod},
     )
 
 
@@ -95,7 +94,7 @@ class TestRegisterCommand:
     """Test the register command with mocked profile."""
 
     def test_register_success(self, runner, tmp_path):
-        with _patch_profile_and_pma(_mock_profile()):
+        with _patch_profile_and_membership(_mock_profile()):
             result = runner.invoke(
                 main,
                 [
@@ -123,7 +122,9 @@ class TestRegisterCommand:
             assert "smilintux-testking" in files[0].name
 
     def test_register_ai_entity(self, runner, tmp_path):
-        with _patch_profile_and_pma(_mock_profile(name="Lumina", email="lumina@skworld.io")):
+        with _patch_profile_and_membership(
+            _mock_profile(name="Lumina", email="lumina@skworld.io")
+        ):
             result = runner.invoke(
                 main,
                 [
@@ -147,7 +148,7 @@ class TestRegisterCommand:
             assert "Queen" in result.output
 
     def test_register_with_projects_and_motto(self, runner, tmp_path):
-        with _patch_profile_and_pma(_mock_profile()):
+        with _patch_profile_and_membership(_mock_profile()):
             result = runner.invoke(
                 main,
                 [
@@ -174,7 +175,7 @@ class TestRegisterCommand:
     def test_register_no_profile_exits(self, runner, tmp_path):
         from capauth.exceptions import ProfileError
 
-        with _patch_profile_and_pma(ProfileError("No profile found")):
+        with _patch_profile_and_membership(ProfileError("No profile found")):
             result = runner.invoke(
                 main,
                 [
@@ -187,10 +188,10 @@ class TestRegisterCommand:
             )
             assert result.exit_code == 1
 
-    def test_register_pma_failure_still_creates_entry(self, runner, tmp_path):
-        with _patch_profile_and_pma(
+    def test_register_membership_failure_still_creates_entry(self, runner, tmp_path):
+        with _patch_profile_and_membership(
             _mock_profile(),
-            pma_side_effect=Exception("PMA unavailable"),
+            membership_side_effect=Exception("membership unavailable"),
         ):
             result = runner.invoke(
                 main,
@@ -203,13 +204,13 @@ class TestRegisterCommand:
                 ],
             )
             assert result.exit_code == 0
-            assert "PMA request skipped" in result.output
+            assert "Membership request skipped" in result.output
 
             files = list((tmp_path / "registry").glob("*.yml"))
             assert len(files) == 1
 
     def test_register_default_org_is_smilintux(self, runner, tmp_path):
-        with _patch_profile_and_pma(_mock_profile()):
+        with _patch_profile_and_membership(_mock_profile()):
             result = runner.invoke(
                 main,
                 ["--home", str(tmp_path), "register", "--name", "DefaultOrg"],

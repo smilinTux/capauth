@@ -141,7 +141,7 @@ class TestBuildGraph:
         manifest_path = tmp_agent_home / "manifest.json"
         manifest = json.loads(manifest_path.read_text())
         manifest["operator"] = {
-            "name": "Casey",
+            "name": "Alice",
             "fingerprint": "FP1234567890",
             "relationship": "human-operator",
             "entity_type": "human",
@@ -150,7 +150,7 @@ class TestBuildGraph:
 
         graph = build_trust_graph(tmp_agent_home)
 
-        assert any(n.label == "Casey" for n in graph.nodes)
+        assert any(n.label == "Alice" for n in graph.nodes)
         assert any(e.edge_type == "operator" and e.label == "human-operator" for e in graph.edges)
 
 

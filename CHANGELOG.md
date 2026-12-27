@@ -6,6 +6,12 @@ All notable changes to `capauth` are documented here. The format is based on
 
 ## [Unreleased]
 
+- Changed: `capauth pma` is now `capauth membership`, and `capauth.pma` is
+  `capauth.membership` (`PMACapability` is `MembershipCapability`, the default
+  capability is `membership:member`). Text about one specific association is
+  gone. An existing `~/.capauth/pma/` store is moved to
+  `~/.capauth/membership/` the first time it is read. The old names are removed.
+
 - The `edge-device` identity class now admits `skchat.prekey`, so an enrolled
   device can publish, sign and delete its own prekey bundles (Chef decision,
   2026-11-27). Ceiling only: the capability still needs a real token grant and

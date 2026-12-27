@@ -131,16 +131,16 @@ CURRENT: `src/capauth/models.py`. Frozen public models: `EntityType` (`:13`),
 `ChallengeResponse` (`:148`, with hybrid PQ fields `sig_suite`/`hybrid_signature`/
 `hybrid_mldsa_pub` at `:167-181`).
 
-### 1.5 DID and PMA (identity-adjacent, CURRENT, frozen)
+### 1.5 DID and membership (identity-adjacent, CURRENT, frozen)
 
 CURRENT: `src/capauth/did.py`: `DIDTier` (`:38`), `DIDContext` (`:47`),
 `DIDDocumentGenerator` (`:210`) with `from_profile` (`:227`), `generate` (`:352`),
 `generate_all` (`:391`), `generate_identity_card` (`:421`). Consumed by
 skcapstone `mcp_tools/did_tools.py` and skcomms `did_router.py` (inventory CAT1).
 
-CURRENT: `src/capauth/pma.py`: `create_request` (`:126`), `approve_request`
+CURRENT: `src/capauth/membership.py`: `create_request` (`:126`), `approve_request`
 (`:167`), `verify_claim` (`:220`), `revoke_claim` (`:268`), `get_membership_status`
-(`:300`), models `PMACapability`/`MembershipRequest`/`MembershipClaim` (`:34/:55/:78`).
+(`:300`), models `MembershipCapability`/`MembershipRequest`/`MembershipClaim` (`:34/:55/:78`).
 
 ### 1.6 Crypto backend accessor (used everywhere as capauth.crypto)
 
@@ -441,7 +441,7 @@ CONTRACT is frozen here even though the SCHEMA lands in sk-standards (card R0.2)
 
 | Domain | CURRENT (shipped, frozen as-is) | TARGET (extraction must land) | M-phase |
 |---|---|---|---|
-| identity | 6 surfaces: `resolve_agent_identity`, `AgentIdentity`, `resolve_capauth_home`, challenge-response (`identity.py`), models, DID+PMA+crypto | 0 (complete) | done |
+| identity | 6 surfaces: `resolve_agent_identity`, `AgentIdentity`, `resolve_capauth_home`, challenge-response (`identity.py`), models, DID+membership+crypto | 0 (complete) | done |
 | pairing | 0 in capauth (semantics in skchat `pairing_gate`/`guest_accept`) | `capauth.pairing`: `enroll_device`, `approve`, `revoke`, `list_devices`, `open_window` + modes tofu/attested/verified (5 fns + 3 records) | M2 |
 | authz | 0 in capauth (validator in skchat `dataplane_auth`) | `capauth.authz.decide` + `Decision` + `SKCHAT_AUTHZ_PDP` shadow/enforce (1 fn) | M3 |
 | trust | 2 modules in skcapstone (`trust_graph`, `trust_calibration`): 11 public fns/classes | `capauth.trust` (verbatim move, shim behind) | M1 |

@@ -751,15 +751,15 @@ def verify_peer(ctx: click.Context, pubkey: str, passphrase: str) -> None:
 
 
 @main.group()
-def pma() -> None:
-    """PMA membership — Fiducia Communitatis.
+def membership() -> None:
+    """Signed membership claims.
 
-    Manage your Private Membership Association status.
+    Request, approve, verify and revoke membership.
     Sovereignty is a right, not a product.
     """
 
 
-@pma.command("request")
+@membership.command("request")
 @click.option("--reason", "-r", default="", help="Why you want to join.")
 @click.option(
     "--passphrase",
@@ -769,13 +769,13 @@ def pma() -> None:
     help="Passphrase to sign the request.",
 )
 @click.pass_context
-def pma_request(ctx: click.Context, reason: str, passphrase: str) -> None:
-    """Request PMA membership.
+def membership_request(ctx: click.Context, reason: str, passphrase: str) -> None:
+    """Request membership.
 
     Creates a PGP-signed membership request that a steward can review
     and countersign. Your identity must already be initialized.
     """
-    from .pma import create_request
+    from .membership import create_request
     from .profile import load_profile
 
     base = ctx.obj.get("home")
@@ -799,7 +799,7 @@ def pma_request(ctx: click.Context, reason: str, passphrase: str) -> None:
                 f"Signed: {'Yes' if req.requestor_signature else 'No'}\n\n"
                 "Send this request to a steward for approval.\n"
                 "Contact: [cyan]lumina@skworld.io[/]",
-                title="PMA Membership Request",
+                title="Membership Request",
                 border_style="cyan",
             )
         )
@@ -808,13 +808,13 @@ def pma_request(ctx: click.Context, reason: str, passphrase: str) -> None:
         raise SystemExit(1)
 
 
-@pma.command("approve")
+@membership.command("approve")
 @click.argument("request_id")
 @click.option(
     "--capabilities",
     "-c",
-    default="pma:member",
-    help="Comma-separated capabilities to grant (default: pma:member).",
+    default="membership:member",
+    help="Comma-separated capabilities to grant (default: membership:member).",
 )
 @click.option(
     "--passphrase",
@@ -824,13 +824,15 @@ def pma_request(ctx: click.Context, reason: str, passphrase: str) -> None:
     help="Steward passphrase to countersign.",
 )
 @click.pass_context
-def pma_approve(ctx: click.Context, request_id: str, capabilities: str, passphrase: str) -> None:
+def membership_approve(
+    ctx: click.Context, request_id: str, capabilities: str, passphrase: str
+) -> None:
     """Approve a membership request (steward only).
 
     Reviews and countersigns a pending request, issuing a
     membership claim with the specified capabilities.
     """
-    from .pma import approve_request, load_requests
+    from .membership import approve_request, load_requests
     from .profile import load_profile
 
     base = ctx.obj.get("home")
@@ -864,7 +866,7 @@ def pma_approve(ctx: click.Context, request_id: str, capabilities: str, passphra
                 f"Steward: {claim.steward_name}\n"
                 f"Capabilities: {', '.join(c.name for c in claim.capabilities)}\n"
                 f"Signed: {'Yes' if claim.steward_signature else 'No'}",
-                title="PMA Membership Claim Issued",
+                title="Membership Claim Issued",
                 border_style="green",
             )
         )
@@ -873,14 +875,14 @@ def pma_approve(ctx: click.Context, request_id: str, capabilities: str, passphra
         raise SystemExit(1)
 
 
-@pma.command("status")
+@membership.command("status")
 @click.option("--json-out", is_flag=True, help="Output as JSON.")
 @click.pass_context
-def pma_status(ctx: click.Context, json_out: bool) -> None:
-    """Show PMA membership status."""
+def membership_status(ctx: click.Context, json_out: bool) -> None:
+    """Show membership status."""
     import json as _json
 
-    from .pma import get_membership_status
+    from .membership import get_membership_status
 
     base = ctx.obj.get("home")
 
@@ -896,7 +898,7 @@ def pma_status(ctx: click.Context, json_out: bool) -> None:
         else:
             emoji = "[bold yellow]NOT A MEMBER[/]"
 
-        table = Table(title="PMA Membership Status", show_header=False, border_style="cyan")
+        table = Table(title="Membership Status", show_header=False, border_style="cyan")
         table.add_column("Field", style="bold")
         table.add_column("Value")
 
@@ -912,7 +914,7 @@ def pma_status(ctx: click.Context, json_out: bool) -> None:
         raise SystemExit(1)
 
 
-@pma.command("verify")
+@membership.command("verify")
 @click.argument("claim_file", type=click.Path(exists=True))
 @click.option(
     "--steward-pubkey",
@@ -921,7 +923,7 @@ def pma_status(ctx: click.Context, json_out: bool) -> None:
     help="Steward's public key for signature verification.",
 )
 @click.pass_context
-def pma_verify(ctx: click.Context, claim_file: str, steward_pubkey: Optional[str]) -> None:
+def membership_verify(ctx: click.Context, claim_file: str, steward_pubkey: Optional[str]) -> None:
     """Verify a membership claim.
 
     Checks that the claim is not revoked, capabilities are current,
@@ -929,7 +931,7 @@ def pma_verify(ctx: click.Context, claim_file: str, steward_pubkey: Optional[str
     """
     import json as _json
 
-    from .pma import MembershipClaim, verify_claim
+    from .membership import MembershipClaim, verify_claim
 
     base = ctx.obj.get("home")
 
@@ -963,13 +965,13 @@ def pma_verify(ctx: click.Context, claim_file: str, steward_pubkey: Optional[str
         raise SystemExit(1)
 
 
-@pma.command("revoke")
+@membership.command("revoke")
 @click.argument("claim_id")
 @click.confirmation_option(prompt="Revoke this membership claim?")
 @click.pass_context
-def pma_revoke(ctx: click.Context, claim_id: str) -> None:
+def membership_revoke(ctx: click.Context, claim_id: str) -> None:
     """Revoke a membership claim (steward only)."""
-    from .pma import revoke_claim
+    from .membership import revoke_claim
 
     base = ctx.obj.get("home")
 
@@ -1028,14 +1030,14 @@ def register(
     """Register with a sovereign organization.
 
     Creates your CapAuth profile (if needed), generates a registry
-    entry, and submits a PMA membership request — all in one step.
+    entry, and submits a membership request — all in one step.
 
     \b
     Examples:
         capauth register --org smilintux --name "YourName" --title King
         capauth register --name "Lumina" --type ai --title Queen --role "Partner"
     """
-    from .pma import create_request
+    from .membership import create_request
     from .profile import load_profile
     from .registry import RegistryEntry, build_capauth_uri, save_registry_entry
 
@@ -1078,7 +1080,7 @@ def register(
 
     entry_path = save_registry_entry(entry, base)
 
-    # Step 3: submit PMA membership request
+    # Step 3: submit membership request
     reason = f"Registering as {title} of {org} (role: {role})"
     try:
         req = create_request(
@@ -1090,7 +1092,7 @@ def register(
         )
         request_submitted = True
     except Exception as exc:
-        console.print(f"  [yellow]PMA request skipped:[/] {exc}")
+        console.print(f"  [yellow]Membership request skipped:[/] {exc}")
         req = None
         request_submitted = False
 
@@ -1104,7 +1106,7 @@ def register(
             f"Type: {entry.member_type}\n"
             f"URI: [cyan]{entry.capauth_uri}[/]\n"
             f"Fingerprint: {entry.fingerprint[:16]}...\n"
-            + (f"PMA Request: [cyan]{req.request_id[:8]}...[/]\n" if req else "")
+            + (f"Membership request: [cyan]{req.request_id[:8]}...[/]\n" if req else "")
             + f"\nRegistry entry: [cyan]{entry_path}[/]",
             title=f"Welcome to {org}, {entry.title} {entry.name}",
             border_style="green",
@@ -1114,7 +1116,7 @@ def register(
     # Step 5: next steps
     console.print("  [bold]Next steps:[/]")
     if request_submitted:
-        console.print("    1. A steward will review your PMA membership request")
+        console.print("    1. A steward will review your membership request")
         console.print("    2. Submit your registry entry as a PR to the org repo")
     else:
         console.print("    1. Submit your registry entry as a PR to the org repo")
@@ -2011,7 +2013,7 @@ def doctor_custody(
     "user_homes",
     type=click.Path(path_type=Path, file_okay=False),
     multiple=True,
-    help="User home to discover (repeat for alternate homes such as /home/mrarch).",
+    help="User home to discover (repeat for alternate homes such as /home/alice).",
 )
 @click.option(
     "--root",

@@ -133,7 +133,7 @@ def test_manifest_rejects_duplicate_fingerprint(tmp_path: Path) -> None:
 
 
 def test_discovers_chiwk12_style_alternate_home(tmp_path: Path) -> None:
-    alternate_home = tmp_path / "home" / "mrarch"
+    alternate_home = tmp_path / "home" / "alice"
     root = alternate_home / ".skcapstone" / "agents" / "jarvis" / "capauth"
     root.mkdir(parents=True)
 
@@ -273,7 +273,7 @@ def test_full_audit_passes_and_emits_no_secret_payload(tmp_path: Path) -> None:
 
 
 def test_cli_json_supports_explicit_alternate_home(tmp_path: Path) -> None:
-    user_home = tmp_path / "home" / "mrarch"
+    user_home = tmp_path / "home" / "alice"
     sync_root = user_home / ".skcapstone"
     root = sync_root / "capauth"
     key = _key()
